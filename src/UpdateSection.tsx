@@ -44,11 +44,13 @@ type ServiceUpdateSectionProps = {
     service: string;
     version?: string;
     baseUrlVersionTracker: string;
+    /** Callback for success that will NOT be awaited */
+    onSuccess?: undefined | (() => Promise<void>);
 };
 
 const PER_PAGE = 30;
 
-export const ServiceUpdateSection = ({ number, title, service, version, baseUrlVersionTracker }: ServiceUpdateSectionProps) => {
+export const ServiceUpdateSection = ({ number, title, service, version, baseUrlVersionTracker, onSuccess }: ServiceUpdateSectionProps) => {
     const [releases, setReleases] = useState<ReleaseInfoDto[]>([]);
     const [page, setPage] = useState<number>(0);
     const [totalPages, setTotalPages] = useState<number>(0);
@@ -104,6 +106,10 @@ export const ServiceUpdateSection = ({ number, title, service, version, baseUrlV
             if (!res.ok) throw new Error(await parseTextError(res));
             const outcome: DeployOutcomeDto = await res.json();
             setStatus({ kind: "success", version: outcome.version });
+
+            if (onSuccess) {
+                void onSuccess();
+            }
         } catch (e) {
             console.error("Update fehlgeschlagen:", e);
             setStatus({ kind: "error", message: e instanceof Error ? e.message : String(e) });

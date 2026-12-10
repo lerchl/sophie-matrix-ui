@@ -241,21 +241,23 @@ export const App = () => {
         })();
     }, []);
 
-    useEffect(() => {
-        (async () => {
-            try {
-                const res = await fetch(`${BASE_URL_RGB}/version`);
+    const fetchRgbVersion = async () => {
+        try {
+            const res = await fetch(`${BASE_URL_RGB}/version`);
 
-                if (!res.ok) {
-                    throw new Error(await parseErrorMessage(res));
-                }
-
-                const versionViewDto: VersionViewDto = await res.json();
-                setRgbVersion(versionViewDto.version);
-            } catch (e) {
-                console.error("Rgb version could not be determined:", e);
+            if (!res.ok) {
+                throw new Error(await parseErrorMessage(res));
             }
-        })();
+
+            const versionViewDto: VersionViewDto = await res.json();
+            setRgbVersion(versionViewDto.version);
+        } catch (e) {
+            console.error("Rgb version could not be determined:", e);
+        }
+    }
+
+    useEffect(() => {
+        fetchRgbVersion();
     }, []);
 
     const [clientIdDraft, setClientIdDraft] = useState<string>("");
@@ -285,6 +287,7 @@ export const App = () => {
     useEffect(() => {
         // Clear any pending debounced saves on unmount.
         return () => {
+            // eslint-disable-next-line react-hooks/exhaustive-deps
             Object.values(debounceTimers.current).forEach((t) => t && clearTimeout(t));
         };
     }, []);
@@ -480,15 +483,15 @@ export const App = () => {
                             </div>
                         </Section>
 
-                        <ServiceUpdateSection number="06" title="Display Version" service="sophie-matrix-rgb" version={rgbVersion} baseUrlVersionTracker={BASE_URL_VERSION_TRACKER} />
-                        <ServiceUpdateSection number="07" title="Website Version" service="sophie-matrix-ui" version={APP_VERSION} baseUrlVersionTracker={BASE_URL_VERSION_TRACKER} />
+                        <ServiceUpdateSection number="06" title="Display Version" service="sophie-matrix-rgb" version={rgbVersion} baseUrlVersionTracker={BASE_URL_VERSION_TRACKER} onSuccess={() => fetchRgbVersion()} />
+                        <ServiceUpdateSection number="07" title="Website Version" service="sophie-matrix-ui" version={APP_VERSION} baseUrlVersionTracker={BASE_URL_VERSION_TRACKER} onSuccess={async () => window.location.reload()} />
 
                         <Section number="08" title="Ausschalten">
                             <p className="text-xs text-black/60">
                                 Das Display und der Raspberry Pi teilen sich ein Netzteil. Der Pi sollte nicht einfach
-                                abgesteckt, sondern sicher heruntergefahren werden. Sobald diese Website nicht mehr
-                                erreichbar ist, kann das Netzteil aus der Steckdose gezogen werden. Sobald das Netzteil
-                                wieder eingesteckt wird, startet der Pi.
+                                abgesteckt, sondern sicher heruntergefahren werden. Nach dem Herunterfahren also bitte
+                                30 Skeunden warten, bevor das Netzteil gezogen wird. Sobald das Netzteil wieder
+                                eingesteckt wird, startet der Pi.
                             </p>
 
                             {secondStepShutdown ? (
